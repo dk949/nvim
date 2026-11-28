@@ -7,8 +7,6 @@ vim.opt.splitbelow   = true
 vim.opt.splitright   = true
 vim.opt.foldenable   = false
 vim.opt.scrolloff    = 4
-vim.opt.spelllang    = 'en_gb'
-vim.opt.spell        = true
 vim.opt.diffopt:append("vertical")
 -- When reading in file with :r, don't set read file as alt
 vim.opt.cpoptions:remove('a')
@@ -16,6 +14,7 @@ vim.opt.exrc = true
 -- Would be nice to set this to rounded by default, but that messes with some plugins (vimspector).
 vim.opt.winborder = "none"
 
+require("config.options.spell")
 require("config.options.stdin")
 require("config.options.line_numbers")
 require("config.options.tabs")
