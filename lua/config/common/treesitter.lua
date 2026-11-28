@@ -1,5 +1,6 @@
 local M = {}
 local log = require("utils.log")
+local startup = require("utils.startup")
 
 -- TODO(dk949): Rewrite in terms of vim.treesitter.start/vim.treesitter.stop
 
@@ -42,15 +43,15 @@ local function normaliseConf(conf)
     return out
 end
 
----@param conf TsConf
-function M.setup(conf)
-    local norm_conf = normaliseConf(conf)
+---@param norm_conf TsConfNorm
+---@param buf integer
+---@param win integer
+---@param filetype string
+---@param deferred boolean
+local function start(norm_conf, buf, win, filetype, deferred)
     local mod_conf = norm_conf.modules
-    local buf = vim.api.nvim_get_current_buf()
-    local win = vim.api.nvim_get_current_win()
-
     local ts = require("nvim-treesitter")
-    ts.install(norm_conf.install or vim.bo.filetype)
+    ts.install(norm_conf.install or filetype)
         :await(function(err)
             if err then
                 ts_data[buf] = nil
@@ -60,7 +61,10 @@ function M.setup(conf)
             if not vim.api.nvim_buf_is_valid(buf) then return end
             ts_data[buf] = {}
             for c, v in pairs(mod_conf) do
+                -- XXX: Outside of startup the indent plugin runs after this and overrides indentexpr. Do the same when
+                --      deferred, otherwise the first file would be indented differently from the rest.
                 if c == "indent" and v then
+                    if deferred and vim.bo[buf].indentexpr ~= "" then goto continue end
                     ts_data[buf].indent = vim.bo[buf].indentexpr
                     vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
                 elseif c == "fold" and v then
@@ -82,8 +86,27 @@ function M.setup(conf)
                 else
                     log.warn("Unknown config '", c, "'")
                 end
+                ::continue::
             end
         end)
+end
+
+---@param conf TsConf
+function M.setup(conf)
+    local norm_conf = normaliseConf(conf)
+    local buf = vim.api.nvim_get_current_buf()
+    local win = vim.api.nvim_get_current_win()
+    local filetype = vim.bo.filetype
+
+    if vim.v.vim_did_enter == 1 then
+        start(norm_conf, buf, win, filetype, false)
+    else
+        -- Compiling queries is slow (~30ms for python), show the file first
+        startup.after(function()
+            if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].filetype ~= filetype then return end
+            start(norm_conf, buf, win, filetype, true)
+        end)
+    end
     return [[call v:lua.require("config.common.treesitter").undo()]]
 end
 
