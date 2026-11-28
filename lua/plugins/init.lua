@@ -120,6 +120,7 @@ return {
         branch = 'main',
         lazy = false,
         build = ":TSUpdate",
+        config = require("config.plugins.treesitter")
     },
     {
         "3rd/image.nvim",
