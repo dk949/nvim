@@ -43,12 +43,28 @@ local function normaliseConf(conf)
     return out
 end
 
+---@param buf integer
+---@param filetype string
+local function startIndent(buf, filetype)
+    -- Without a query nvim-treesitter would indent everything to 0
+    local lang = vim.treesitter.language.get_lang(filetype) or filetype
+    if #vim.treesitter.query.get_files(lang, "indents") == 0 then return end
+
+    local data = ts_data[buf]
+    -- The runtime indent script runs after ftplugins and overrides indentexpr, wait for it to finish
+    vim.schedule(function()
+        -- `undo` may have run in the meantime
+        if ts_data[buf] ~= data or not vim.api.nvim_buf_is_valid(buf) then return end
+        data.indent = vim.bo[buf].indentexpr
+        vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    end)
+end
+
 ---@param norm_conf TsConfNorm
 ---@param buf integer
 ---@param win integer
 ---@param filetype string
----@param deferred boolean
-local function start(norm_conf, buf, win, filetype, deferred)
+local function start(norm_conf, buf, win, filetype)
     local mod_conf = norm_conf.modules
     local ts = require("nvim-treesitter")
     ts.install(norm_conf.install or filetype)
@@ -61,12 +77,8 @@ local function start(norm_conf, buf, win, filetype, deferred)
             if not vim.api.nvim_buf_is_valid(buf) then return end
             ts_data[buf] = {}
             for c, v in pairs(mod_conf) do
-                -- XXX: Outside of startup the indent plugin runs after this and overrides indentexpr. Do the same when
-                --      deferred, otherwise the first file would be indented differently from the rest.
                 if c == "indent" and v then
-                    if deferred and vim.bo[buf].indentexpr ~= "" then goto continue end
-                    ts_data[buf].indent = vim.bo[buf].indentexpr
-                    vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+                    startIndent(buf, filetype)
                 elseif c == "fold" and v then
                     if vim.api.nvim_win_is_valid(win) then
                         -- TODO(dk949): This likely breaks if buffer is reopened in another window
@@ -86,7 +98,6 @@ local function start(norm_conf, buf, win, filetype, deferred)
                 else
                     log.warn("Unknown config '", c, "'")
                 end
-                ::continue::
             end
         end)
 end
@@ -99,12 +110,12 @@ function M.setup(conf)
     local filetype = vim.bo.filetype
 
     if vim.v.vim_did_enter == 1 then
-        start(norm_conf, buf, win, filetype, false)
+        start(norm_conf, buf, win, filetype)
     else
         -- Compiling queries is slow (~30ms for python), show the file first
         startup.after(function()
             if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].filetype ~= filetype then return end
-            start(norm_conf, buf, win, filetype, true)
+            start(norm_conf, buf, win, filetype)
         end)
     end
     return [[call v:lua.require("config.common.treesitter").undo()]]
@@ -125,6 +136,7 @@ function M.undo()
     if ts_data[buf].indent then
         vim.bo.indentexpr = ts_data[buf].indent
     end
+    ts_data[buf] = nil
 end
 
 return M
