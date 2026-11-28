@@ -1,4 +1,31 @@
--- TODO(dk949): Custom highlights
+---Groups to link each status to, first one that exists is used (not all themes define gitsigns groups)
+local added = { "GitSignsAdd", "Added" }
+local changed = { "GitSignsChange", "Changed" }
+local deleted = { "GitSignsDelete", "Removed" }
+---@type table<string, string[]>
+local links = {
+    ["A"] = added,
+    ["C"] = added,
+    ["?"] = added,
+    ["M"] = changed,
+    ["R"] = changed,
+    ["T"] = changed,
+    ["D"] = deleted,
+    ["U"] = { "DiagnosticError" },
+    ["!"] = { "Comment" },
+}
+
+local function setHighlights()
+    for _, group in ipairs(require("oil-git-status").highlight_groups) do
+        for _, target in ipairs(links[group.status_code] or {}) do
+            if not vim.tbl_isempty(vim.api.nvim_get_hl(0, { name = target })) then
+                vim.api.nvim_set_hl(0, group.hl_group, { link = target })
+                break
+            end
+        end
+    end
+end
+
 return function()
     require('oil-git-status').setup {
         symbols = {
@@ -28,11 +55,9 @@ return function()
             },
         }
     }
-    -- local add = vim.api.nvim_get_hl(0, { name = "GitSignsAdd", link = false })
-    -- local change = vim.api.nvim_get_hl(0, { name = "GitSignsChange", link = false })
-    -- local delete = vim.api.nvim_get_hl(0, { name = "GitSignsDelete", link = false })
-    -- local changedelete = vim.api.nvim_get_hl(0, { name = "GitSignsChangedelete", link = false })
-    -- local topdelete = vim.api.nvim_get_hl(0, { name = "GitSignsTopdelete", link = false })
-    -- local untracked = vim.api.nvim_get_hl(0, { name = "GitSignsUntracked", link = false })
-    -- local ignore = vim.api.nvim_get_hl(0, { name = "Comment", link = false })
+    setHighlights()
+    -- Colorschemes reset highlight groups
+    require("utils").withAugroup("oil_git_status_hl", function(grp)
+        return vim.api.nvim_create_autocmd("ColorScheme", { group = grp, callback = setHighlights })
+    end)
 end
