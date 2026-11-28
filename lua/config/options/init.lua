@@ -15,6 +15,7 @@ vim.opt.exrc = true
 vim.opt.winborder = "none"
 
 require("config.options.spell")
+require("config.options.shada")
 require("config.options.stdin")
 require("config.options.line_numbers")
 require("config.options.tabs")
