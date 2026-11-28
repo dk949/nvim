@@ -1,5 +1,6 @@
 local lazy = require("lazy")
 local pkg = require("utils.pkg")
+local startup = require("utils.startup")
 local M = {}
 
 local enabled_lsps = {}
@@ -15,16 +16,6 @@ local NONE_LSP = "@none"
 ---@field snippets SnippetFn?
 ---@field version string?
 ---@field force_mason boolean?
-
----Run `fn` once startup is done, so that it doesn't delay the first screen update
----@param fn fun():nil
-local function afterStartup(fn)
-    if vim.v.vim_did_enter == 1 then
-        vim.schedule(fn)
-    else
-        vim.api.nvim_create_autocmd("VimEnter", { once = true, callback = function() vim.schedule(fn) end })
-    end
-end
 
 ---Snippet functions waiting for LuaSnip to be loaded
 ---@type SnippetFn[]
@@ -119,7 +110,7 @@ function M.enableLspTools(lsp_name, conf)
     if not enabled_lsps[lsp_name.config] then
         enabled_lsps[lsp_name.config] = true
         if lsp_name.mason == nil then lsp_name.mason = lsp_name.config end
-        afterStartup(function() setupLSP(lsp_name, conf) end)
+        startup.after(function() setupLSP(lsp_name, conf) end)
     end
     if conf.snippets then
         local id = M.getFtpluginId(conf.snippets)
