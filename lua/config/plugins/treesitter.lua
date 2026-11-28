@@ -1,4 +1,4 @@
 return function()
     local ts = require("nvim-treesitter")
-    ts.install({"comment", "doxygen"})
+    ts.install({"comment", "doxygen", "regex"})
 end
