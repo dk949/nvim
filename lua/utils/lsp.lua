@@ -1,7 +1,6 @@
 local lazy = require("lazy")
 local pkg = require("utils.pkg")
 local M = {}
-local lsp = vim.lsp
 
 local enabled_lsps = {}
 local enabled_snippets = {}
@@ -133,13 +132,13 @@ end
 
 function M.toggleInlay()
     return function()
-        lsp.inlay_hint.enable(not lsp.inlay_hint.is_enabled())
+        vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled())
     end
 end
 
 function M.hover()
     return function()
-        lsp.buf.hover({
+        vim.lsp.buf.hover({
             border = "rounded",
         })
     end
