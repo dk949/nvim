@@ -6,3 +6,5 @@ require "utils".ftplugin(
     }),
     function() require "utils.lsp".enableLspTools() end
 )
+
+require "utils.plugins".loadInFtplugin { "lwn.nvim", "bullets.vim", "image.nvim" }

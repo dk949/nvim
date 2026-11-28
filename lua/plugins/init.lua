@@ -69,7 +69,7 @@ return {
     plugutils.dirPlug {
         dir = "~/code/vim/lwn.nvim",
         opts = {},
-        ft = { "markdown" },
+        lazy = true, -- loaded by after/ftplugin/markdown.lua
         name = "lwn.nvim",
     },
     plugutils.dirPlug {
@@ -77,7 +77,7 @@ return {
     },
     {
         "bullets-vim/bullets.vim",
-        ft = "markdown",
+        lazy = true, -- loaded by after/ftplugin/markdown.lua
         init = require("config.plugins.bullets"),
     },
     {
@@ -124,7 +124,7 @@ return {
     },
     {
         "3rd/image.nvim",
-        ft = { "norg", "markdown" },
+        lazy = true, -- also loaded by after/ftplugin/markdown.lua
         event = { "BufRead *.jpg,*.png", "BufNewFile *.jpg,*.png", },
         opts = require("config.plugins.image").opts,
         cond = require("config.plugins.image").cond,
