@@ -8,5 +8,8 @@ require "utils".ftplugin(
         shiftwidth           = 2,
         softtabstop          = 2,
         expandtab            = true,
-    }
+    },
+    function()
+        require "utils.lsp".enableLspTools { config = "jsonls", mason = "json-lsp" }
+    end
 )
