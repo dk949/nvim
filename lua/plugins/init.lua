@@ -155,5 +155,8 @@ return {
         "dk949/pdf.vim",
         ft = "pdf",
     },
+    {
+        "lark-parser/vim-lark-syntax"
+    },
     { import = "plugins.lsp" },
 }
