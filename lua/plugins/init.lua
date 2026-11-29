@@ -158,5 +158,8 @@ return {
     {
         "lark-parser/vim-lark-syntax"
     },
+    {
+        "aklt/plantuml-syntax"
+    },
     { import = "plugins.lsp" },
 }

@@ -30,6 +30,7 @@
   "oil.nvim": { "branch": "master", "commit": "d3733d933833a0e59b813ecec99341527adf0c28" },
   "pdf.vim": { "branch": "trunk", "commit": "f842d1f27b4a5b156f10e54fac7547a6eef7b35d" },
   "pegged.vim": { "branch": "trunk", "commit": "defac44fd9e394b39a287427e2684ee3deb65e31" },
+  "plantuml-syntax": { "branch": "master", "commit": "c14231d4f86645d9e8b291eae18bee5a7bc4a0fa" },
   "plenary.nvim": { "branch": "master", "commit": "74b06c6c75e4eeb3108ec01852001636d85a932b" },
   "remember-where": { "branch": "trunk", "commit": "f0c5d6cf1d96bdbd2d4b2a6c373b4923e70ff5a4" },
   "snacks.nvim": { "branch": "main", "commit": "882c996cf28183f4d63640de0b4c02ec886d01f2" },
