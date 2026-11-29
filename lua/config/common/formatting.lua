@@ -8,6 +8,7 @@ M.rustPrg = "rustfmt --emit stdout"
 M.lspExpr = "v:lua.vim.lsp.buf.format()"
 M.goPrg = "goimports"
 M.jsonPrg = "jq --indent 2"
+M.xmlPrg = "xmllint --format -"
 M.shExpr =[[execute("norm! " .. v:lnum .. "G=" .. v:count .. "j")]]
 
 
