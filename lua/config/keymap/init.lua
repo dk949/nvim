@@ -4,6 +4,7 @@ local winsize = require "config.keymap.winsize" (5)
 local qfix = require "config.keymap.qfix"
 local althelp = require "config.keymap.althelp".althelp
 local cmp = require "config.keymap.cmp"
+local dbg = require "config.keymap.debug"
 local M = {}
 
 M.global = kut.newMapGroup()
@@ -58,6 +59,7 @@ M.lsp = kut.newMapGroup()
     :map({ 'n', 'v' }, "<leader>md", "<Plug>VimspectorBalloonEval",
         { buffer = 0, desc = "Evaluate statement in debugger" })
     :map('n', '<leader>mv', ":VimspectorEval ", { buffer = 0, desc = "Start Eval prompt" })
+    :map('v', '<leader>mv', dbg.visualEval(), { buffer = 0, desc = "Evaluate selection in debugger" })
     :map('n', "K", lsput.hover(), { buffer = 0, desc = "Hover with a border" })
 
 M.color = kut.newMapGroup()
