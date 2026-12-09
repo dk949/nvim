@@ -161,5 +161,12 @@ return {
     {
         "aklt/plantuml-syntax"
     },
+    {
+        "rickhowe/diffchar.vim",
+        init = require("config.plugins.diffchar")
+    },
+    {
+        "rickhowe/wrapfiller"
+    },
     { import = "plugins.lsp" },
 }

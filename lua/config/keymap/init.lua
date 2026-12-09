@@ -136,4 +136,12 @@ M.cmp = kut:newMapGroup()
     :gmap("i", "<C-i>", cmp.jump_fwd)
     :gmap("i", "<C-S-i>", cmp.jump_back)
 
+M.diffchar = kut:newMapGroup()
+    :map("n", "]C", "<Plug>JumpDiffCharNextStart", "")
+    :map("n", "[C", "<Plug>JumpDiffCharPrevStart", "")
+    :map("n", "}C", "<Plug>JumpDiffCharNextEnd", "")
+    :map("n", "{C", "<Plug>JumpDiffCharPrevEnd", "")
+    :map("n", "<leader>cu", "<Plug>GetDiffCharPair", "")
+    :map("n", "<leader>cr", "<Plug>PutDiffCharPair", "")
+
 return M
