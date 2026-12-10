@@ -1,9 +1,10 @@
 require "utils".ftplugin(
-    require "config.common".text:with({
+    require "config.common".text:with {
+        formatexpr = "",
         ["@treesitter"] = { "highlight" },
         ["@notesComment"] = true,
         ["@logicalLines"] = vim.NIL,
-    }),
+    },
     function() require "utils.lsp".enableLspTools() end
 )
 
