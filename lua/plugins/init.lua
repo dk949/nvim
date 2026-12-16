@@ -73,6 +73,10 @@ return {
         name = "lwn.nvim",
     },
     plugutils.dirPlug {
+        dir = "~/code/vim/textographer.nvim",
+        name = "textographer.nvim",
+    },
+    plugutils.dirPlug {
         dir = "~/code/cxx/atteva/tooling/editors/vim/",
     },
     {
