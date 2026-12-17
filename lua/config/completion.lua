@@ -1,5 +1,4 @@
 -- Native insert mode completion
-
 local M = {}
 
 local SNIPPET_KIND = "Snippet"
