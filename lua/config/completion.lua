@@ -93,7 +93,8 @@ function M.setup()
     if did_setup then return end
     did_setup = true
 
-    vim.o.autocomplete = true
+    -- Turned on by the first typed character, see the InsertCharPre autocmd below
+    vim.o.autocomplete = false
     vim.o.completeopt = "menuone,noselect,popup,fuzzy"
     vim.o.completefunc = "v:lua.require'config.completion'.luasnip_completefunc"
     vim.o.complete = "o,F,.^10,w^5,b^5"
@@ -105,6 +106,15 @@ function M.setup()
         callback = function(ev) enableLsp(ev.data.client_id, ev.buf) end,
     })
     vim.api.nvim_create_autocmd("CompleteDone", { group = group, callback = expandAcceptedSnippet })
+
+    vim.api.nvim_create_autocmd("InsertCharPre", {
+        group = group,
+        callback = function() if not vim.o.autocomplete then vim.o.autocomplete = true end end,
+    })
+    vim.api.nvim_create_autocmd("InsertLeave", {
+        group = group,
+        callback = function() vim.o.autocomplete = false end,
+    })
 
     for _, client in ipairs(vim.lsp.get_clients()) do
         for bufnr in pairs(client.attached_buffers) do enableLsp(client.id, bufnr) end
