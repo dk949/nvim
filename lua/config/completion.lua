@@ -78,12 +78,42 @@ local function expandAcceptedSnippet()
     end)
 end
 
+---@param item table complete-item
+---@return integer
+local function sourceRank(item)
+    local data = item.user_data
+    if type(data) ~= "table" then return 3 end
+    if vim.tbl_get(data, "nvim", "lsp") then return 1 end
+    if data.luasnip_id then return 2 end
+    return 3
+end
+
+---Order: LSP, snippets, everything else
+---@param a table
+---@param b table
+---@return boolean
+local function compareItems(a, b)
+    local rank_a, rank_b = sourceRank(a), sourceRank(b)
+    if rank_a ~= rank_b then return rank_a < rank_b end
+    if rank_a == 1 then
+        local score_a, score_b = a._fuzzy_score or 0, b._fuzzy_score or 0
+        if score_a ~= score_b then return score_a > score_b end
+        local item_a, item_b = a.user_data.nvim.lsp.completion_item, b.user_data.nvim.lsp.completion_item
+        local key_a = (item_a.sortText ~= "" and item_a.sortText) or item_a.label
+        local key_b = (item_b.sortText ~= "" and item_b.sortText) or item_b.label
+        return key_a < key_b
+    end
+    return a.word < b.word
+end
+
+---Use the LSP completion integration (snippet expansion, additional text
+---edits such as auto-imports, docs in the popup) for a client in a buffer.
 ---@param client_id integer
 ---@param bufnr integer
 local function enableLsp(client_id, bufnr)
     local client = vim.lsp.get_client_by_id(client_id)
     if client and client:supports_method("textDocument/completion") then
-        vim.lsp.completion.enable(true, client_id, bufnr)
+        vim.lsp.completion.enable(true, client_id, bufnr, { cmp = compareItems })
     end
 end
 
