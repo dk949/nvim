@@ -23,17 +23,9 @@ local pending_snippets = {}
 ---@type "unloaded"|"waiting"|"loaded"
 local completion_state = "unloaded"
 
----@param ev vim.api.keyset.create_autocmd.callback_args
-local function loadCompletion(ev)
+local function loadCompletion()
     completion_state = "loaded"
-    lazy.load({
-        plugins = {
-            "LuaSnip",
-            "nvim-cmp",
-            "cmp_luasnip",
-            "cmp-nvim-lsp",
-        }
-    })
+    lazy.load({ plugins = { "LuaSnip" } })
     -- XXX: has to happen before load_lazy_loaded, snippet functions may call filetype_extend
     for _, snippets in ipairs(pending_snippets) do snippets() end
     pending_snippets = {}
@@ -41,10 +33,7 @@ local function loadCompletion(ev)
     for _, buf in ipairs(vim.api.nvim_list_bufs()) do
         if vim.api.nvim_buf_is_loaded(buf) then require("luasnip.loaders").load_lazy_loaded(buf) end
     end
-    -- Autocmds created during an event don't run for that event
-    for _, group in ipairs({ "cmp_nvim_lsp", "___cmp___" }) do
-        vim.api.nvim_exec_autocmds("InsertEnter", { group = group, buffer = ev.buf, modeline = false })
-    end
+    require("config.completion").setup()
 end
 
 ---Load completion and snippet plugins when insert mode is first entered
@@ -75,9 +64,6 @@ local function setupLSP(spec, conf)
                 vim.lsp.config[spec.config] = conf.override(vim.lsp.config[spec.config])
             end
         end
-        vim.lsp.config(spec.config, {
-            capabilities = require('cmp_nvim_lsp').default_capabilities()
-        })
         lazy.load({ plugins = { "nvim-lspconfig", "mason.nvim", "nvim-navic" } })
         -- Also attaches to buffers which are already open
         vim.lsp.enable(spec.config)

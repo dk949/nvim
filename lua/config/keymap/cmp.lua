@@ -1,52 +1,30 @@
 local M = {}
 
-function M.complete_next()
-    local cmp = require("cmp")
-    return function()
-        if cmp.visible() then
-            cmp.select_next_item({ behavior = cmp.SelectBehavior.Insert })
-        else
-            cmp.complete()
-        end
-    end
-end
-
-function M.complete_prev()
-    local cmp = require("cmp")
-    return function(fallback)
-        if cmp.visible() then
-            cmp.select_prev_item({ behavior = cmp.SelectBehavior.Insert })
-        else
-            fallback()
-        end
-    end
-end
-
 function M.confirm()
-    local cmp = require("cmp")
-    return cmp.mapping.confirm({ select = true })
+    if vim.fn.complete_info({ "selected" }).selected == -1 then
+        return "<C-n><C-y>"
+    end
+    return "<C-y>"
 end
 
-function M.jump_fwd()
-    local ls = require("luasnip")
-    return function(fallback)
-        if ls.locally_jumpable(1) then
-            ls.jump(1)
-        else
-            fallback()
+---@param lhs string
+---@param direction 1|-1
+local function jump(lhs, direction)
+    return function()
+        if vim.snippet.active({ direction = direction }) then
+            vim.snippet.jump(direction)
+            return
         end
+        local ok, ls = pcall(require, "luasnip")
+        if ok and ls.locally_jumpable(direction) then
+            ls.jump(direction)
+            return
+        end
+        vim.api.nvim_feedkeys(vim.keycode(lhs), "n", false)
     end
 end
 
-function M.jump_back()
-    local ls = require("luasnip")
-    return function(fallback)
-        if ls.locally_jumpable(-1) then
-            ls.jump(-1)
-        else
-            fallback()
-        end
-    end
-end
+M.jump_fwd = jump("<C-i>", 1)
+M.jump_back = jump("<C-S-i>", -1)
 
 return M

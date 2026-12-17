@@ -1,0 +1,117 @@
+-- Native insert mode completion
+
+local M = {}
+
+local SNIPPET_KIND = "Snippet"
+
+---Words before the cursor, as `complete-functions` findstart expects
+---@return integer
+local function keywordStart()
+    local line = vim.api.nvim_get_current_line():sub(1, vim.api.nvim_win_get_cursor(0)[2])
+    local prefix = vim.fn.matchstr(line, [[\k*$]])
+    return #line - #prefix
+end
+
+---@type table<integer, string>
+local info_cache = {}
+
+---@param snip LuaSnip.Snippet
+---@return string
+local function snippetInfo(snip)
+    if info_cache[snip.id] then return info_cache[snip.id] end
+    local parts = {}
+    local desc = snip.description
+    if type(desc) == "table" then desc = table.concat(desc, "\n") end
+    if desc and desc ~= "" and desc ~= snip.trigger then table.insert(parts, desc) end
+    local ok, doc = pcall(snip.get_docstring, snip)
+    if ok and doc then
+        if type(doc) == "table" then doc = table.concat(doc, "\n") end
+        table.insert(parts, doc)
+    end
+    info_cache[snip.id] = table.concat(parts, "\n\n")
+    return info_cache[snip.id]
+end
+
+---'completefunc' providing LuaSnip snippets for the current filetype.
+---@param findstart integer
+---@param base string
+---@return integer|table
+function M.luasnip_completefunc(findstart, base)
+    if findstart == 1 then return keywordStart() end
+    if base == "" then return {} end
+    local ok, ls = pcall(require, "luasnip")
+    if not ok then return {} end
+
+    local items = {}
+    for _, ft in ipairs(require("luasnip.util.util").get_snippet_filetypes()) do
+        for _, snip in ipairs(ls.get_snippets(ft, { type = "snippets" })) do
+            if not snip.hidden and not snip.regTrig and vim.startswith(snip.trigger, base) then
+                table.insert(items, {
+                    word = snip.trigger,
+                    abbr = snip.trigger,
+                    menu = snip.name ~= snip.trigger and snip.name or nil,
+                    kind = SNIPPET_KIND,
+                    info = snippetInfo(snip),
+                    dup = 1,
+                    user_data = { luasnip_id = snip.id },
+                })
+            end
+        end
+    end
+    return items
+end
+
+---Expand LuaSnip snippet
+local function expandAcceptedSnippet()
+    if vim.v.event.reason ~= "accept" then return end
+    local item = vim.v.completed_item
+    local data = item and item.user_data
+    if type(data) ~= "table" or not data.luasnip_id then return end
+
+    local ls = require("luasnip")
+    local snip = ls.get_id_snippet(data.luasnip_id)
+    if not snip then return end
+    local row, col = unpack(vim.api.nvim_win_get_cursor(0))
+    vim.schedule(function()
+        ls.snip_expand(snip, {
+            clear_region = { from = { row - 1, col - #item.word }, to = { row - 1, col } },
+        })
+    end)
+end
+
+---@param client_id integer
+---@param bufnr integer
+local function enableLsp(client_id, bufnr)
+    local client = vim.lsp.get_client_by_id(client_id)
+    if client and client:supports_method("textDocument/completion") then
+        vim.lsp.completion.enable(true, client_id, bufnr)
+    end
+end
+
+local did_setup = false
+
+function M.setup()
+    if did_setup then return end
+    did_setup = true
+
+    vim.o.autocomplete = true
+    vim.o.completeopt = "menuone,noselect,popup,fuzzy"
+    vim.o.completefunc = "v:lua.require'config.completion'.luasnip_completefunc"
+    vim.o.complete = "o,F,.^10,w^5,b^5"
+    vim.o.pumheight = 15
+
+    local group = vim.api.nvim_create_augroup("native_completion", { clear = true })
+    vim.api.nvim_create_autocmd("LspAttach", {
+        group = group,
+        callback = function(ev) enableLsp(ev.data.client_id, ev.buf) end,
+    })
+    vim.api.nvim_create_autocmd("CompleteDone", { group = group, callback = expandAcceptedSnippet })
+
+    for _, client in ipairs(vim.lsp.get_clients()) do
+        for bufnr in pairs(client.attached_buffers) do enableLsp(client.id, bufnr) end
+    end
+
+    require("config.keymap").cmp:defaultApply()
+end
+
+return M

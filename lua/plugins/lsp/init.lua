@@ -23,16 +23,6 @@ return {
         dependencies = { "rafamadriz/friendly-snippets" },
     },
     {
-        "hrsh7th/nvim-cmp",
-        lazy = true,
-        config = require("config.plugins.cmp"),
-        dependencies = {
-            "hrsh7th/cmp-nvim-lsp",
-            "saadparwaiz1/cmp_luasnip",
-            'hrsh7th/cmp-buffer',
-        }
-    },
-    {
         "folke/lazydev.nvim",
         ft = "lua",
         opts = require("config.plugins.lazydev").opts,
